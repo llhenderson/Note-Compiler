@@ -1,9 +1,27 @@
+import json
+import logging
+import uuid
 from pathlib import Path
 
 import streamlit as st
 
+from src.documents.manager import DocumentManager
+
 APP_ROOT = Path(__file__).resolve().parent
 UPLOAD_ROOT = APP_ROOT / "data" / "uploads"
+OUTPUT_ROOT = APP_ROOT / "data" / "outputs"
+LOGS_DIR = APP_ROOT / "logs"
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+    handlers=[
+        logging.FileHandler(LOGS_DIR / "app.log", encoding="utf-8"),
+        logging.StreamHandler(),
+    ],
+)
+logger = logging.getLogger("code_compiler")
 
 
 def sanitize_course_name(course_name: str) -> str:
@@ -14,13 +32,15 @@ def sanitize_course_name(course_name: str) -> str:
     return cleaned_name or "untitled-course"
 
 
-def save_uploaded_files(uploaded_files, course_name: str) -> list[Path]:
+def save_uploaded_files(uploaded_files, course_name: str) -> dict:
     if not uploaded_files:
         raise ValueError("No files were uploaded.")
 
-    target_dir = UPLOAD_ROOT / sanitize_course_name(course_name)
+    course_folder = sanitize_course_name(course_name)
+    target_dir = UPLOAD_ROOT / course_folder
     target_dir.mkdir(parents=True, exist_ok=True)
 
+    session_id = uuid.uuid4().hex[:8]
     saved_files: list[Path] = []
     for uploaded_file in uploaded_files:
         destination = target_dir / uploaded_file.name
@@ -34,7 +54,27 @@ def save_uploaded_files(uploaded_files, course_name: str) -> list[Path]:
 
         saved_files.append(destination)
 
-    return saved_files
+    metadata_dir = target_dir / "metadata"
+    metadata_dir.mkdir(parents=True, exist_ok=True)
+    metadata_path = metadata_dir / f"{session_id}.json"
+    metadata = {
+        "session_id": session_id,
+        "course_name": course_name.strip(),
+        "files": [str(path.relative_to(APP_ROOT)) for path in saved_files],
+    }
+    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    logger.info(
+        "Saved %s file(s) for course '%s' with session ID %s",
+        len(saved_files),
+        course_name.strip(),
+        session_id,
+    )
+
+    return {
+        "files": saved_files,
+        "session_id": session_id,
+        "metadata_path": metadata_path,
+    }
 
 
 def main() -> None:
@@ -58,12 +98,26 @@ def main() -> None:
             st.error("Please select at least one file to upload.")
         else:
             try:
-                saved_files = save_uploaded_files(uploaded_files, course_name)
+                upload_result = save_uploaded_files(uploaded_files, course_name)
                 target_dir = UPLOAD_ROOT / sanitize_course_name(course_name)
-                st.success(f"Saved {len(saved_files)} file(s) to {target_dir}.")
+                manager = DocumentManager(output_dir=OUTPUT_ROOT)
+
+                processed_files: list[Path] = []
+                for saved_file in upload_result["files"]:
+                    document = manager.process_file(saved_file, course_name, session_id=upload_result["session_id"])
+                    processed_files.append(Path(document.source_file))
+
+                st.success(
+                    f"Saved {len(upload_result['files'])} file(s) to {target_dir}."
+                )
+                st.info(f"Session ID: {upload_result['session_id']}")
+                st.caption(
+                    f"Metadata saved to {upload_result['metadata_path'].relative_to(APP_ROOT)}"
+                )
+                st.caption(f"Processed output saved to {OUTPUT_ROOT.relative_to(APP_ROOT)}")
 
                 st.subheader("Uploaded files")
-                for saved_file in saved_files:
+                for saved_file in upload_result["files"]:
                     st.write(saved_file.relative_to(APP_ROOT))
             except Exception as exc:
                 st.error(f"Upload failed: {exc}")

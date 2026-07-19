@@ -1,0 +1,19 @@
+{
+  "course": "Computer Science",
+  "source_file": "C:\\Users\\Lamar\\Hackathons\\Note Compiler\\data\\uploads\\Computer_Science\\IMG_3432.jpeg",
+  "sections": [
+    {
+      "heading": "Image content",
+      "content": "# Image content\n\nUnable to process image automatically because OPENAI_API_KEY is not configured.",
+      "page": 1
+    }
+  ],
+  "metadata": {
+    "processor": "ImageProcessor",
+    "mime_type": "image/jpeg",
+    "api_used": false,
+    "session_id": "ae18845a",
+    "file_name": "IMG_3432.jpeg"
+  },
+  "markdown": "# Image content\n\nUnable to process image automatically because OPENAI_API_KEY is not configured."
+}
