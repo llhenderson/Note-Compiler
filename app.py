@@ -6,6 +6,7 @@ from pathlib import Path
 import streamlit as st
 
 from src.documents.manager import DocumentManager
+from src.rag.knowledge_base import KnowledgeBase
 
 APP_ROOT = Path(__file__).resolve().parent
 UPLOAD_ROOT = APP_ROOT / "data" / "uploads"
@@ -101,11 +102,11 @@ def main() -> None:
                 upload_result = save_uploaded_files(uploaded_files, course_name)
                 target_dir = UPLOAD_ROOT / sanitize_course_name(course_name)
                 manager = DocumentManager(output_dir=OUTPUT_ROOT)
+                knowledge_base = KnowledgeBase()
 
-                processed_files: list[Path] = []
                 for saved_file in upload_result["files"]:
                     document = manager.process_file(saved_file, course_name, session_id=upload_result["session_id"])
-                    processed_files.append(Path(document.source_file))
+                    knowledge_base.index_document(document)
 
                 st.success(
                     f"Saved {len(upload_result['files'])} file(s) to {target_dir}."

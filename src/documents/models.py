@@ -28,3 +28,13 @@ class Document:
             "metadata": self.metadata,
             "markdown": self.markdown,
         }
+
+@dataclass
+class DocumentChunk:
+    id: str
+    course: str
+    source_file: str
+    section: str
+    page: int
+    text: str
+    metadata: dict[str, Any] = field(default_factory=dict)

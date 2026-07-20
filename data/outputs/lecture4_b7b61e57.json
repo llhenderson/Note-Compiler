@@ -1,0 +1,19 @@
+{
+  "course": "CS301",
+  "source_file": "C:\\Users\\Lamar\\Hackathons\\Note Compiler\\lecture4.pdf",
+  "sections": [
+    {
+      "heading": "Page 1",
+      "content": "Lecture 4: Recursion\nRecursion is when a function calls itself. A recursive function needs a base case to stop. In CS301, recursio",
+      "page": 1
+    }
+  ],
+  "metadata": {
+    "processor": "PDFProcessor",
+    "pages": 1,
+    "parse_error": null,
+    "session_id": null,
+    "file_name": "lecture4.pdf"
+  },
+  "markdown": "## Page 1\n\nLecture 4: Recursion\nRecursion is when a function calls itself. A recursive function needs a base case to stop. In CS301, recursio"
+}
